@@ -1,0 +1,10 @@
+#!/bin/bash
+set -euo pipefail
+dnf install -y nginx
+cd /usr/share/nginx/html
+printf '%s' '${page}' | base64 -d > index.html
+printf '%s\n' '{"region":"${region}","subnet":"${subnet}"}' > deployment.json
+printf 'ok\n' > healthz
+chmod 644 index.html deployment.json healthz
+nginx -t
+systemctl enable --now nginx

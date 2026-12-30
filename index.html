@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Harbor · AWS network</title>
+<style>
+*{box-sizing:border-box}
+body{background:#eff4f9;color:#162b49;font:16px/1.55 system-ui,sans-serif;margin:0}
+main{width:min(930px,92%);margin:auto}
+header,article{display:flex;justify-content:space-between;align-items:center;gap:12px}
+header{padding:28px 0;border-bottom:1px solid #c6d5e5}
+b{font-size:23px;letter-spacing:-1px}
+small,code{font: bold 13px monospace}
+small{background:#dae6fa;color:#164ba5;border-radius:5px;padding:7px 12px}
+h1{font-size:clamp(32px,6vw,58px);letter-spacing:-.055em;margin:40px 0 5px;line-height:1.15}
+p{color:#445e7b}
+section{background:#11294a;color:white;padding:clamp(18px,4vw,38px);border-radius:18px;margin-top:30px}
+nav{display:flex;gap:18px;margin:28px 0}
+button{flex:1;position:relative;background:#244061;color:white;border:1px solid #56759b;border-radius:11px;padding:20px 6px;cursor:pointer;font:inherit}
+button:not(:last-child):after{content:"";position:absolute;left:100%;height:2px;top:50%;width:19px;background:#8cadd9}
+button[aria-pressed=true]{background:#a9d5ff;color:#132a4c}
+span{display:block;font:bold 13px monospace;margin-bottom:10px}
+article{padding:22px 0;border-bottom:1px solid #cad6e4}
+#desc{min-height:54px;color:#cde3fe}
+footer{margin:24px 0;font-size:14px}
+@media(max-width:650px){nav{display:grid;grid-template-columns:1fr 1fr;gap:8px}button:not(:last-child):after{display:none}button{padding:10px 4px}small{font-size:11px}}
+</style>
+<main>
+<header><b>◒ Harbor</b><small id="mode">Local architecture preview</small></header>
+<h1>Inside the web subnet</h1>
+<p>Follow a request through this single-instance AWS lab. Select each stage to inspect its role.</p>
+<section>
+<code>VPC &nbsp; / &nbsp; 10.42.0.0/16</code>
+<nav aria-label="Network stages">
+<button aria-pressed="true"><span>01</span>Gateway</button>
+<button><span>02</span>Public subnet</button>
+<button><span>03</span>Security group</button>
+<button><span>04</span>EC2 · Nginx</button>
+</nav>
+<div id="desc" aria-live="polite"></div>
+</section>
+<article>Region <code id="region">ap-south-1</code></article>
+<article>Web subnet <code id="subnet">10.42.1.0/24</code></article>
+<article>Inbound rule <code>TCP 80 · one /32</code></article>
+<footer id="note">This preview shows the Terraform defaults. It does not connect to AWS.</footer>
+</main>
+<script>
+const details = [
+  'The internet gateway attaches to the VPC. The web subnet uses it for the default route to the internet.',
+  'Terraform derives the /24 subnet from the VPC and associates a route table. Only the web instance requests a public IPv4 address.',
+  'One viewer IPv4 address may reach port 80. There is no inbound SSH rule. Outbound traffic is allowed for package installation.',
+  'Cloud-init installs Nginx on Amazon Linux 2023, writes the page and a health check, then starts the service.'
+];
+const buttons = [...document.querySelectorAll('button')];
+buttons.forEach((button,i) => button.onclick = () => {
+  buttons.forEach(item => item.setAttribute('aria-pressed',String(item === button)));
+  document.getElementById('desc').textContent = details[i];
+});
+buttons[0].click();
+if (location.protocol !== 'file:') {
+  fetch('deployment.json').then(r => r.json()).then(data => {
+    if (!data.region || !data.subnet) return;
+    for (const key of ['region','subnet']) document.getElementById(key).textContent = data[key];
+    document.getElementById('mode').textContent = 'Server configuration';
+    document.getElementById('note').textContent = 'Values supplied by the bootstrap script. This view does not poll AWS.';
+  }).catch(() => {});
+}
+</script>
+</html>

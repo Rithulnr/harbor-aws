@@ -1,0 +1,20 @@
+name: Infrastructure checks
+on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: 1.10.5
+      - run: python3 check.py
+      - run: terraform fmt -recursive -diff
+      - run: terraform init -backend=false
+      - run: terraform validate
+      - run: terraform test
